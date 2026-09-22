@@ -6,6 +6,7 @@ visual entre proyectos del portfolio.
 """
 
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -172,6 +173,8 @@ def build_dashboard(
     )
     tiles_html = _kpi_tiles_html(current_price, stats, target_price, mu_annual, sigma_annual)
 
+    run_timestamp = datetime.now().strftime("%d/%m/%Y %H:%M")
+
     page = f"""<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -245,7 +248,7 @@ def build_dashboard(
   <div class="hero-inner">
     <h1>Monte Carlo Price Simulator</h1>
     <p>{N_SIMULATIONS:,} trayectorias de precio simuladas con movimiento browniano geométrico sobre {TICKER_NAME}.</p>
-    <div class="meta">Horizonte: {N_DAYS} sesiones · parámetros estimados del histórico vía yfinance</div>
+    <div class="meta">Horizonte: {N_DAYS} sesiones · parámetros estimados del histórico vía yfinance · Última ejecución: {run_timestamp}</div>
   </div>
 </div>
 
