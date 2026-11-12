@@ -6,6 +6,7 @@
 ![NumPy](https://img.shields.io/badge/NumPy-vectorized-013243?logo=numpy&logoColor=white)
 ![Plotly](https://img.shields.io/badge/Plotly-dashboard-3F4F75?logo=plotly&logoColor=white)
 ![yfinance](https://img.shields.io/badge/yfinance-market%20data-blueviolet)
+![tests](https://github.com/mariatejedorg/monte-carlo-price-simulator/actions/workflows/tests.yml/badge.svg)
 
 ---
 
@@ -57,6 +58,15 @@ On completion, the console prints the estimated parameters and the simulation su
 
 ### A note on SSL certificates
 Same mechanism as in Market Data Analytics and Momentum Backtest: if `yfinance` fails with `CERTIFICATE_VERIFY_FAILED` (typical with antivirus software that inspects HTTPS traffic, e.g. Norton), `src/data.py` automatically uses a local certificate bundle at `.certs/cacert.pem` if present.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+They check the simulation against the closed-form lognormal results (mean and variance of the log price, expected price, median, probability of ending above a target), reproducibility by seed, and the estimation of the parameters. The tests run offline on synthetic data: they never download anything and never write into `outputs/` or `data/`.
 
 ## The model: geometric Brownian motion
 
