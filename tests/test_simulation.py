@@ -30,7 +30,8 @@ def test_estimated_params_are_the_mean_and_std_of_the_log_returns():
 
     mu, sigma = estimate_daily_params(prices)
 
-    assert mu == pytest.approx(expected.mean())
+    # La media log estima mu - sigma^2/2: mu es esa media más la corrección de Itô.
+    assert mu == pytest.approx(expected.mean() + 0.5 * expected.std() ** 2)
     assert sigma == pytest.approx(expected.std())
 
 
@@ -95,23 +96,31 @@ def test_median_final_price_is_below_the_mean():
     assert np.median(final) < final.mean()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "estimate_daily_params devuelve la media de los retornos log, que ya estima "
-        "(mu - sigma^2/2); simulate_gbm le resta sigma^2/2 otra vez. La simulación crece "
-        "sigma^2/2 por día menos que el histórico del que salió. Ver Hallazgos (H2)."
-    ),
-)
 def test_simulating_with_estimated_params_reproduces_the_historical_log_drift():
+    """H2: la corrección de Itô se aplica una sola vez, así que la simulación crece al mismo
+    ritmo logarítmico que el histórico del que salen sus parámetros."""
     history = pd.Series(_paths(n_days=20_000, n_simulations=1, seed=5)[:, 0])
+    historical_log_drift = log_returns(history).mean()
     mu_hat, sigma_hat = estimate_daily_params(history)
 
     simulated = simulate_gbm(100.0, mu_hat, sigma_hat, n_days=252, n_simulations=40_000, seed=6)
     simulated_daily_log_drift = np.log(simulated[-1] / 100.0).mean() / 252
 
-    # Sin sesgo coincidirían salvo error de Monte Carlo (~0.000004); el sesgo es sigma^2/2 = 0.00007.
-    assert simulated_daily_log_drift == pytest.approx(mu_hat, abs=2e-5)
+    # Coinciden salvo error de Monte Carlo (~0.000004); el sesgo anterior era sigma^2/2 = 0.00007.
+    assert simulated_daily_log_drift == pytest.approx(historical_log_drift, abs=2e-5)
+
+
+def test_the_simulated_mean_price_grows_at_the_historical_arithmetic_rate():
+    """La media de los precios simulados crece a exp(mu * n): la media de los rendimientos
+    brutos diarios del histórico, no la de sus logaritmos."""
+    history = pd.Series(_paths(n_days=20_000, n_simulations=1, seed=5)[:, 0])
+    mu_hat, sigma_hat = estimate_daily_params(history)
+    gross = (history / history.shift(1)).dropna()
+
+    simulated = simulate_gbm(100.0, mu_hat, sigma_hat, n_days=252, n_simulations=200_000, seed=7)
+
+    assert np.log(simulated[-1].mean() / 100.0) == pytest.approx(252 * mu_hat, abs=4e-3)
+    assert mu_hat == pytest.approx(np.log(gross.mean()), abs=2e-5)
 
 
 # ----------------------------------------------------------------- análisis

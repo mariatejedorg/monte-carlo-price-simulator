@@ -12,13 +12,22 @@ def log_returns(prices: pd.Series) -> pd.Series:
 
 
 def estimate_daily_params(prices: pd.Series) -> tuple[float, float]:
-    """mu y sigma diarios: media y desviación típica de los retornos log históricos.
+    """mu y sigma diarios del GBM, estimados con los retornos log históricos.
+
+    En un GBM el retorno log diario es normal con media (mu - sigma^2/2) y desviación sigma:
+    la media de los retornos log NO es mu, sino mu - sigma^2/2 (la corrección de Itô; por la
+    desigualdad de Jensen, la media del logaritmo es menor que el logaritmo de la media). Por
+    eso mu se recupera sumándole sigma^2/2. Es la mu que espera ``simulate_gbm``, que resta
+    sigma^2/2 al construir los retornos log de cada paso: con la media log sin corregir, la
+    corrección se aplicaría dos veces y la simulación crecería más despacio que el histórico.
 
     Son los parámetros que alimentan directamente la simulación GBM (que
     trabaja en pasos diarios) — no hace falta anualizarlos para simular.
     """
     returns = log_returns(prices)
-    return returns.mean(), returns.std()
+    sigma = returns.std()
+    mu = returns.mean() + 0.5 * sigma**2
+    return mu, sigma
 
 
 def annualize(mu_daily: float, sigma_daily: float) -> tuple[float, float]:
